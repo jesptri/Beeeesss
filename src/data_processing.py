@@ -25,7 +25,7 @@ from torchvision.transforms import v2
 # ─── 1. Custom Transforms ─────────────────────────────────────────────────────
 
 IMAGENET_MEAN = [0.485, 0.456, 0.406]
-IMAGENET_STD  = [0.229, 0.224, 0.225]
+IMAGENET_STD = [0.229, 0.224, 0.225]
 
 
 class SquarePad:
@@ -160,6 +160,7 @@ class CutMix:
 
 # ─── 3. Minority-class Augmentation ───────────────────────────────────────────
 
+
 class BeeForegroundSwap:
     """Extract a bee from an image and composite it onto a random background.
 
@@ -205,6 +206,7 @@ class BeeForegroundSwap:
 
 
 # ─── 4. BeeDataset ────────────────────────────────────────────────────────────
+
 
 class BeeDataset(Dataset):
     """PyTorch Dataset for the bee species classification task.
@@ -275,7 +277,8 @@ class BeeDataset(Dataset):
         if (
             self.minority_augment is not None
             and self._has_labels
-            and self._class_counts.get(label, 0) <= self.minority_augment.minority_threshold
+            and self._class_counts.get(label, 0)
+            <= self.minority_augment.minority_threshold
         ):
             image = self.minority_augment(image, label)
 
@@ -300,6 +303,7 @@ class BeeDataset(Dataset):
 
 
 # ─── 5. Helpers ───────────────────────────────────────────────────────────────
+
 
 def get_transforms(
     split: Literal["train", "val", "test"] = "train",
@@ -335,26 +339,30 @@ def get_transforms(
     normalize = [v2.Normalize(mean=IMAGENET_MEAN, std=IMAGENET_STD)]
 
     if split == "train" and augment:
-        return v2.Compose([
+        return v2.Compose(
+            [
+                SquarePad(),
+                v2.Resize((image_size, image_size)),
+                v2.RandomHorizontalFlip(p=0.5),
+                v2.RandomVerticalFlip(p=0.2),
+                v2.RandomRotation(degrees=30),
+                v2.ColorJitter(brightness=0.3, contrast=0.3, saturation=0.2, hue=0.05),
+                v2.RandomAffine(degrees=0, translate=(0.1, 0.1), scale=(0.85, 1.15)),
+                v2.RandomGrayscale(p=0.05),
+                *to_tensor,
+                v2.RandomErasing(p=0.2, scale=(0.02, 0.15)),
+                *normalize,
+            ]
+        )
+
+    return v2.Compose(
+        [
             SquarePad(),
             v2.Resize((image_size, image_size)),
-            v2.RandomHorizontalFlip(p=0.5),
-            v2.RandomVerticalFlip(p=0.2),
-            v2.RandomRotation(degrees=30),
-            v2.ColorJitter(brightness=0.3, contrast=0.3, saturation=0.2, hue=0.05),
-            v2.RandomAffine(degrees=0, translate=(0.1, 0.1), scale=(0.85, 1.15)),
-            v2.RandomGrayscale(p=0.05),
             *to_tensor,
-            v2.RandomErasing(p=0.2, scale=(0.02, 0.15)),
             *normalize,
-        ])
-
-    return v2.Compose([
-        SquarePad(),
-        v2.Resize((image_size, image_size)),
-        *to_tensor,
-        *normalize,
-    ])
+        ]
+    )
 
 
 def get_weighted_sampler(dataset: BeeDataset) -> WeightedRandomSampler:
