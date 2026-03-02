@@ -12,9 +12,12 @@ Structure
 
 from __future__ import annotations
 
+import random
 from pathlib import Path
 from typing import Callable, Literal
 
+import cv2
+import numpy as np
 import pandas as pd
 import torch
 from PIL import Image
@@ -164,24 +167,41 @@ class CutMix:
 class BeeForegroundSwap:
     """Extract a bee from an image and composite it onto a random background.
 
-    Targeted at the most under-represented classes (long tail) where gathering
-    more real examples is infeasible.  Foreground extraction can be done with
-    GrabCut, a saliency model, or a lightweight segmentation network.
+    Uses **SAM** (Segment Anything Model, ``facebook/sam-vit-base``) to produce
+    a high-quality foreground mask with a center-point prompt.  The model is
+    downloaded from HuggingFace on first call (~375 MB) and cached locally.
+    Requires the ``transformers`` package (``uv add transformers``).
 
     This is a **sample-level** augment: it receives a single PIL image and
     returns a PIL image.  Pass it as ``minority_augment`` to :class:`BeeDataset`
     and it will be applied automatically to classes whose count is below
     ``minority_threshold``.
 
+    Background choice
+    -----------------
+    Natural scene images (flowers, meadow, garden, tree bark) give the most
+    realistic augmented samples because they match the distribution of real bee
+    photos.  A practical source is to take photos from majority-class entries in
+    the training set, heavily blur them (simulating bokeh), and save them to
+    ``backgrounds_dir``.
+
+    If ``backgrounds_dir`` is ``None`` or empty, a synthetic background is
+    generated from the image's own border pixels with strong Gaussian blur.
+    This gives a plausible bokeh-like backdrop with consistent colour tones.
+
     Args:
-        backgrounds_dir:    Directory of background images to composite onto.
+        backgrounds_dir:    Directory of ``.jpg``/``.png`` images to composite
+                            onto.  ``None`` falls back to the synthetic backdrop.
         minority_threshold: Classes with ≤ this many training samples are
                             eligible for this augmentation.
+        sam_model:          HuggingFace model ID for SAM
+                            (default ``"facebook/sam-vit-base"``).
+        device:             ``"cuda"`` or ``"cpu"``.  Auto-detected if ``None``.
 
     Usage::
 
         fg_swap = BeeForegroundSwap(
-            backgrounds_dir="data/backgrounds",
+            backgrounds_dir="data/backgrounds",  # optional
             minority_threshold=20,
         )
         train_ds = BeeDataset(
@@ -193,16 +213,118 @@ class BeeForegroundSwap:
 
     def __init__(
         self,
-        backgrounds_dir: str | Path,
+        backgrounds_dir: str | Path | None = None,
         minority_threshold: int = 20,
+        sam_model: str = "facebook/sam-vit-base",
+        device: str | None = None,
     ):
-        self.backgrounds_dir = Path(backgrounds_dir)
+        self.backgrounds_dir = Path(backgrounds_dir) if backgrounds_dir else None
         self.minority_threshold = minority_threshold
+        self._sam_model_name = sam_model
+        self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
 
-    def __call__(self, image: Image.Image, label: int) -> Image.Image:
-        raise NotImplementedError(
-            "BeeForegroundSwap will be implemented in a future step."
+        self._model = None
+        self._processor = None
+        self._bg_paths: list[Path] = []
+
+        if self.backgrounds_dir is not None and self.backgrounds_dir.exists():
+            self._bg_paths = sorted(
+                p
+                for p in self.backgrounds_dir.iterdir()
+                if p.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}
+            )
+
+    # ------------------------------------------------------------------
+    def _load_model(self) -> None:
+        """Lazy-load SAM on first use (downloads ~375 MB on first call)."""
+        if self._model is not None:
+            return
+        try:
+            from transformers import SamModel, SamProcessor
+        except ImportError as exc:
+            raise ImportError(
+                "BeeForegroundSwap requires the 'transformers' package. "
+                "Install it with:  uv add transformers"
+            ) from exc
+
+        self._processor = SamProcessor.from_pretrained(self._sam_model_name)
+        self._model = SamModel.from_pretrained(self._sam_model_name).to(self.device)
+        self._model.eval()
+
+    def _get_mask(self, image: Image.Image) -> np.ndarray:
+        """Return a boolean H×W mask — True where the bee is."""
+        self._load_model()
+
+        w, h = image.size
+        # Assume the bee is the main centred subject → single centre-point prompt.
+        input_points = [[[w // 2, h // 2]]]
+
+        inputs = self._processor(image, input_points=input_points, return_tensors="pt")
+        inputs = {k: v.to(self.device) for k, v in inputs.items()}
+
+        with torch.no_grad():
+            outputs = self._model(**inputs)
+
+        # Upsample low-res SAM masks back to the original image size.
+        masks = self._processor.image_processor.post_process_masks(
+            outputs.pred_masks.cpu(),
+            inputs["original_sizes"].cpu(),
+            inputs["reshaped_input_sizes"].cpu(),
         )
+        # SAM returns 3 candidate masks per point; pick the one with the
+        # highest predicted IoU score.
+        # outputs.iou_scores: [batch=1, num_points=1, num_masks=3]
+        scores = outputs.iou_scores[0, 0]  # shape [3]
+        best = int(scores.argmax())
+        return masks[0][0, best].numpy()  # bool array (H, W)
+
+    def _get_background(self, image: Image.Image) -> Image.Image:
+        """Return a background PIL image matching the source image size."""
+        w, h = image.size
+
+        if self._bg_paths:
+            bg = Image.open(random.choice(self._bg_paths)).convert("RGB")
+            bw, bh = bg.size
+            side = min(bw, bh)
+            bg = bg.crop(
+                ((bw - side) // 2, (bh - side) // 2,
+                 (bw + side) // 2, (bh + side) // 2)
+            )
+            return bg.resize((w, h), Image.BILINEAR)
+
+        # Fallback: derive background colour from the image borders (which are
+        # typically out-of-focus background), add subtle noise, then blur
+        # strongly to simulate bokeh.
+        arr = np.array(image)
+        border = max(10, min(h, w) // 10)
+        border_pixels = np.concatenate(
+            [
+                arr[:border, :].reshape(-1, 3),
+                arr[-border:, :].reshape(-1, 3),
+                arr[:, :border].reshape(-1, 3),
+                arr[:, -border:].reshape(-1, 3),
+            ],
+            axis=0,
+        )
+        median_color = np.median(border_pixels, axis=0).astype(np.int16)
+        noise = np.random.randint(-20, 21, (h, w, 3), dtype=np.int16)
+        bg_arr = np.clip(median_color[np.newaxis, np.newaxis] + noise, 0, 255).astype(
+            np.uint8
+        )
+        # Kernel must be odd; make it large enough to erase any structure.
+        k = min(h, w) // 4
+        k = k + 1 if k % 2 == 0 else k
+        bg_arr = cv2.GaussianBlur(bg_arr, (k, k), 0)
+        return Image.fromarray(bg_arr)
+
+    # ------------------------------------------------------------------
+    def __call__(self, image: Image.Image, label: int) -> Image.Image:
+        mask_arr = self._get_mask(image)
+        mask_pil = Image.fromarray((mask_arr * 255).astype(np.uint8), mode="L")
+        background = self._get_background(image)
+        result = background.copy()
+        result.paste(image, mask=mask_pil)
+        return result
 
 
 # ─── 4. BeeDataset ────────────────────────────────────────────────────────────
