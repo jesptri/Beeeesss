@@ -16,12 +16,14 @@ BATCH_SIZE = 32
 WORKERS = 4
 
 # ── Transforms ───────────────────────────────────────────────────────────────
-val_tf = transforms.Compose([
-    transforms.Resize(256),
-    transforms.CenterCrop(224),
-    transforms.ToTensor(),
-    transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225]),
-])
+val_tf = transforms.Compose(
+    [
+        transforms.Resize(256),
+        transforms.CenterCrop(224),
+        transforms.ToTensor(),
+        transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225]),
+    ]
+)
 
 
 # ── Dataset ──────────────────────────────────────────────────────────────────
@@ -42,11 +44,15 @@ class TestDataset(Dataset):
 
 # ── Inference ────────────────────────────────────────────────────────────────
 def generate_submission():
-    model = timm.create_model("resnet50.a1_in1k", pretrained=False, num_classes=NUM_CLASSES)
+    model = timm.create_model(
+        "resnet50.a1_in1k", pretrained=False, num_classes=NUM_CLASSES
+    )
     checkpoint = torch.load(SAVE_PATH, map_location="cpu", weights_only=True)
     model.load_state_dict(checkpoint["model_state_dict"])
     model.eval().to("cpu")
-    loader = DataLoader(TestDataset(TEST_DIR, val_tf), batch_size=BATCH_SIZE, num_workers=WORKERS)
+    loader = DataLoader(
+        TestDataset(TEST_DIR, val_tf), batch_size=BATCH_SIZE, num_workers=WORKERS
+    )
     results = []
     with torch.no_grad():
         for ids, imgs in loader:
