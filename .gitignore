@@ -1,3 +1,6 @@
-data
+data/*
+data_balanced/*
+data_balanced.zip
 submission_folder
 saved_models
+models/*

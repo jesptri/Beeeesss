@@ -6,14 +6,15 @@ import torch
 from PIL import Image
 from torchvision import transforms
 from torch.utils.data import Dataset, DataLoader
+from tqdm import tqdm
 
 # ── Config ───────────────────────────────────────────────────────────────────
-TEST_DIR = "data/test"
-SAVE_PATH = "saved_models/best_model_epoch20.pth"
-SUBMISSION_PATH = "submission_folder/submission_2.csv"
+TEST_DIR = "data_balanced/test"
+SAVE_PATH = "models/best_model.pth"
+SUBMISSION_PATH = "submission_folder/submission.csv"
 NUM_CLASSES = 50
 BATCH_SIZE = 32
-WORKERS = 4
+WORKERS = 2
 
 # ── Transforms ───────────────────────────────────────────────────────────────
 val_tf = transforms.Compose(
@@ -55,7 +56,7 @@ def generate_submission():
     )
     results = []
     with torch.no_grad():
-        for ids, imgs in loader:
+        for ids, imgs in tqdm(loader, desc="Generating predictions", total=len(loader)):
             preds = model(imgs.to("cpu")).argmax(1).cpu().tolist()
             results += [{"id": i, "label": p} for i, p in zip(ids.tolist(), preds)]
     os.makedirs(os.path.dirname(SUBMISSION_PATH), exist_ok=True)
