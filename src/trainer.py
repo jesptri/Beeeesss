@@ -289,23 +289,44 @@ class BeeTrainer:
         scfg = self.cfg["scheduler"]
         epochs = self.cfg["training"]["epochs"]
         name = scfg["name"].lower()
+        warmup_epochs = scfg.get("warmup_epochs", 0)
 
+        # Build the main (post-warmup) scheduler
         if name == "cosine":
-            self.scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
+            main_sched = torch.optim.lr_scheduler.CosineAnnealingLR(
                 self.optimizer,
-                T_max=scfg.get("T_max") or epochs,
+                T_max=(scfg.get("T_max") or epochs) - warmup_epochs,
                 eta_min=scfg.get("eta_min", 1e-6),
             )
         elif name == "step":
-            self.scheduler = torch.optim.lr_scheduler.StepLR(
+            main_sched = torch.optim.lr_scheduler.StepLR(
                 self.optimizer,
                 step_size=scfg.get("step_size", 10),
                 gamma=scfg.get("gamma", 0.1),
             )
         elif name in ("none", "constant"):
-            self.scheduler = None
+            main_sched = None
         else:
             raise ValueError(f"Unknown scheduler: '{name}'. Choose from cosine, step, none.")
+
+        # Optionally prepend a linear warmup phase
+        if warmup_epochs > 0:
+            warmup = torch.optim.lr_scheduler.LinearLR(
+                self.optimizer,
+                start_factor=scfg.get("warmup_start_factor", 0.1),
+                end_factor=1.0,
+                total_iters=warmup_epochs,
+            )
+            if main_sched is not None:
+                self.scheduler = torch.optim.lr_scheduler.SequentialLR(
+                    self.optimizer,
+                    schedulers=[warmup, main_sched],
+                    milestones=[warmup_epochs],
+                )
+            else:
+                self.scheduler = warmup
+        else:
+            self.scheduler = main_sched
 
     def _build_criterion(self) -> None:
         lcfg = self.cfg["loss"]

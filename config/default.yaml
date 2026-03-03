@@ -28,9 +28,11 @@ scheduler:
   eta_min: 1.0e-6
   step_size: 10   # only used with step
   gamma: 0.1      # only used with step
+  warmup_epochs: 0          # linear LR warmup (0 = disabled)
+  warmup_start_factor: 0.1  # initial LR = lr * start_factor
 
 loss:
-  name: "cross_entropy"  # cross_entropy | focal
+  name: "focal"  # cross_entropy | focal
   use_class_weights: true
   label_smoothing: 0.0   # only used with cross_entropy
   focal_gamma: 2.0       # only used with focal

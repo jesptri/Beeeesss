@@ -446,9 +446,12 @@ def get_transforms(
 
     Pipeline (train)::
 
-        SquarePad → Resize → flips → rotation → ColorJitter
-        → RandomAffine → RandomGrayscale → ToImage → ToDtype
-        → RandomErasing → Normalize
+        SquarePad → Resize → flips → full rotation (±180°) → ColorJitter
+        → RandomAutocontrast → RandomEqualize → RandomAffine → RandomGrayscale
+        → ToImage → ToDtype → RandomErasing → Normalize
+
+    Note: MixUp and CutMix are batch-level augmentations applied separately in
+    the training loop (see :class:`MixUp` and :class:`CutMix`).
 
     Pipeline (val/test)::
 
@@ -466,9 +469,13 @@ def get_transforms(
                 SquarePad(),
                 v2.Resize((image_size, image_size)),
                 v2.RandomHorizontalFlip(p=0.5),
-                v2.RandomVerticalFlip(p=0.2),
-                v2.RandomRotation(degrees=30),
-                v2.ColorJitter(brightness=0.3, contrast=0.3, saturation=0.2, hue=0.05),
+                v2.RandomVerticalFlip(p=0.5),
+                # Full rotation — bees are photographed from any angle including upside-down
+                v2.RandomRotation(degrees=180),
+                # Aggressive colorimetric augmentation
+                v2.ColorJitter(brightness=0.5, contrast=0.5, saturation=0.5, hue=0.15),
+                v2.RandomAutocontrast(p=0.3),
+                v2.RandomEqualize(p=0.1),
                 v2.RandomAffine(degrees=0, translate=(0.1, 0.1), scale=(0.85, 1.15)),
                 v2.RandomGrayscale(p=0.05),
                 *to_tensor,
