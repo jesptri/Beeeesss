@@ -1,17 +1,26 @@
 import os
+import sys
+import yaml
+from pathlib import Path
 
 import pandas as pd
 import timm
 import torch
 from PIL import Image
+from torch import nn
 from torchvision import transforms
+from torchvision.models import resnet50
 from torch.utils.data import Dataset, DataLoader
 from tqdm import tqdm
 
+sys.path.append(str(Path(__file__).parent))
+from trainer import BeeTrainer
+
 # ── Config ───────────────────────────────────────────────────────────────────
-TEST_DIR = "data_balanced/test"
-SAVE_PATH = "models/best_model.pth"
-SUBMISSION_PATH = "submission_folder/submission.csv"
+REPO_DIR  = Path(__file__).parent.parent
+TEST_DIR = "data_balanced_v2/test"
+SAVE_PATH = "models/data_balanced_v2/best_model.pth"
+SUBMISSION_PATH = "submission_folder/balanced_v2_best.csv"
 NUM_CLASSES = 50
 BATCH_SIZE = 32
 WORKERS = 2
@@ -61,8 +70,14 @@ def generate_submission():
             results += [{"id": i, "label": p} for i, p in zip(ids.tolist(), preds)]
     os.makedirs(os.path.dirname(SUBMISSION_PATH), exist_ok=True)
     pd.DataFrame(results).sort_values("id").to_csv(SUBMISSION_PATH, index=False)
-    print(f"Submission saved: {SUBMISSION_PATH} ({len(results)} predictions)")
+    print(f"Submission saved: {SUBMISSION_PATH} ({len(results)} predictions) from model checkpoint: {SAVE_PATH}")
 
 
 if __name__ == "__main__":
-    generate_submission()
+    with open(REPO_DIR / "config" / "default.yaml") as f:
+        config = yaml.safe_load(f)
+
+    model = resnet50(weights=None)
+    model.fc = nn.Linear(model.fc.in_features, NUM_CLASSES)
+    trainer = BeeTrainer(model=model, config=config)
+    trainer.generate_submission(model_path=SAVE_PATH, output_path=SUBMISSION_PATH)

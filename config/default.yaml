@@ -5,7 +5,8 @@ data:
   test_dir: "data/test"
   num_classes: 50
   val_split: 0.15
-  image_size: 224
+  image_size_train: 160 
+  image_size_test: 224
   augment: true
   use_weighted_sampler: true
 

@@ -77,6 +77,44 @@ class FocalLoss(nn.Module):
         return focal
 
 
+# ─── EMA ──────────────────────────────────────────────────────────────────────
+
+
+class _EMA:
+    """Exponential moving average of model parameters.
+
+    After each optimizer step call ``update(model)``.  During validation /
+    inference call ``copy_to(model)`` to swap in the averaged weights, then
+    restore the originals afterwards.
+
+    Args:
+        model: The model whose parameters to track.
+        decay: EMA decay (e.g. 0.999).  Higher → slower-moving average.
+    """
+
+    def __init__(self, model: nn.Module, decay: float = 0.999) -> None:
+        self.decay = decay
+        self.shadow: dict[str, torch.Tensor] = {
+            n: p.data.clone() for n, p in model.named_parameters()
+        }
+
+    def update(self, model: nn.Module) -> None:
+        d = self.decay
+        for n, p in model.named_parameters():
+            self.shadow[n].mul_(d).add_(p.data, alpha=1.0 - d)
+
+    def copy_to(self, model: nn.Module) -> None:
+        for n, p in model.named_parameters():
+            p.data.copy_(self.shadow[n])
+
+    def state_dict(self) -> dict:
+        return {"decay": self.decay, "shadow": self.shadow}
+
+    def load_state_dict(self, sd: dict) -> None:
+        self.decay = sd["decay"]
+        self.shadow = sd["shadow"]
+
+
 # ─── Internal dataset helpers ─────────────────────────────────────────────────
 
 
@@ -194,6 +232,7 @@ class BeeTrainer:
         self.scheduler: torch.optim.lr_scheduler.LRScheduler | None = None
         self.criterion: nn.Module | None = None
         self._batch_augs: list | None = None
+        self._ema: _EMA | None = None
 
     # ── Seed ──────────────────────────────────────────────────────────────────
 
@@ -225,8 +264,8 @@ class BeeTrainer:
             random_state=tcfg["seed"],
         )
 
-        train_transform = get_transforms("train", dcfg["image_size"], dcfg["augment"])
-        val_transform = get_transforms("val", dcfg["image_size"])
+        train_transform = get_transforms("train", dcfg["image_size_train"], dcfg["augment"])
+        val_transform = get_transforms("val", dcfg["image_size_test"])
 
         train_ds = _SubsetDataset(base_ds, train_idx, train_transform)
         val_ds = _SubsetDataset(base_ds, val_idx, val_transform)
@@ -382,12 +421,19 @@ class BeeTrainer:
             loss = self.criterion(self.model(images), labels)
             loss.backward()
             self.optimizer.step()
+            if self._ema is not None:
+                self._ema.update(self.model)
             running_loss += loss.item() * images.size(0)
 
         return running_loss / len(self.train_loader.dataset)
 
     @torch.no_grad()
     def _val_epoch(self) -> tuple[float, float]:
+        # Temporarily swap EMA weights in for evaluation
+        if self._ema is not None:
+            saved = {n: p.data.clone() for n, p in self.model.named_parameters()}
+            self._ema.copy_to(self.model)
+
         self.model.eval()
         running_loss = 0.0
         all_preds: list[int] = []
@@ -400,6 +446,10 @@ class BeeTrainer:
             running_loss += self.criterion(logits, labels).item() * images.size(0)
             all_preds.extend(logits.argmax(dim=1).cpu().tolist())
             all_labels.extend(labels.cpu().tolist())
+
+        if self._ema is not None:
+            for n, p in self.model.named_parameters():
+                p.data.copy_(saved[n])
 
         avg_loss = running_loss / len(self.val_loader.dataset)
         macro_f1 = f1_score(all_labels, all_preds, average="macro", zero_division=0)
@@ -421,6 +471,11 @@ class BeeTrainer:
         self._build_scheduler()
         self._build_criterion()
         self._build_batch_augs()
+
+        ecfg = self.cfg.get("ema", {})
+        if ecfg.get("enabled", False):
+            self._ema = _EMA(self.model, decay=ecfg.get("decay", 0.999))
+            print(f"EMA enabled (decay={self._ema.decay})")
 
         if resume_from is not None:
             self.load_checkpoint(resume_from)
@@ -470,6 +525,7 @@ class BeeTrainer:
                 "scheduler_state_dict": (
                     self.scheduler.state_dict() if self.scheduler else None
                 ),
+                "ema_state_dict": self._ema.state_dict() if self._ema is not None else None,
                 "history": self.history,
                 "best_val_f1": self.best_val_f1,
                 "config": self.cfg,
@@ -485,6 +541,8 @@ class BeeTrainer:
             self.optimizer.load_state_dict(ckpt["optimizer_state_dict"])
         if self.scheduler and ckpt.get("scheduler_state_dict"):
             self.scheduler.load_state_dict(ckpt["scheduler_state_dict"])
+        if self._ema is not None and ckpt.get("ema_state_dict"):
+            self._ema.load_state_dict(ckpt["ema_state_dict"])
         self.history = ckpt.get("history", self.history)
         self.best_val_f1 = ckpt.get("best_val_f1", 0.0)
         self.start_epoch = ckpt.get("epoch", 0)
@@ -512,6 +570,10 @@ class BeeTrainer:
 
         ckpt = torch.load(model_path, map_location=self.device, weights_only=False)
         self.model.load_state_dict(ckpt["model_state_dict"])
+        if ckpt.get("ema_state_dict") is not None:
+            ema = _EMA(self.model, decay=ckpt["ema_state_dict"]["decay"])
+            ema.load_state_dict(ckpt["ema_state_dict"])
+            ema.copy_to(self.model)
         self.model.eval()
 
         dcfg = self.cfg["data"]
@@ -519,7 +581,7 @@ class BeeTrainer:
 
         test_ds = _TestDataset(
             test_dir=dcfg["test_dir"],
-            transform=get_transforms("test", dcfg["image_size"]),
+            transform=get_transforms("test", dcfg["image_size_test"]),
         )
         test_loader = DataLoader(
             test_ds,

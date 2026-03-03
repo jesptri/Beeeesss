@@ -19,4 +19,5 @@ dependencies = [
     "torchvision>=0.25.0",
     "transformers>=4.40.0",
     "tqdm>=4.67.3",
+    "optuna>=4.7.0",
 ]
