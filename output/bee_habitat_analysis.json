@@ -1,0 +1,351 @@
+{
+    "fulva": {
+        "category_309": 23,
+        "category_308": 9,
+        "category_310": 3,
+        "category_301": 2,
+        "category_996": 2,
+        "category_15": 2,
+        "category_73": 2,
+        "category_126": 1,
+        "category_302": 1,
+        "category_314": 1,
+        "category_113": 1,
+        "category_322": 1,
+        "category_120": 1,
+        "category_70": 1
+    },
+    "dorsata": {
+        "category_309": 43,
+        "category_310": 2,
+        "category_73": 2,
+        "category_37": 1,
+        "category_93": 1,
+        "category_275": 1
+    },
+    "cineraria": {
+        "category_309": 38,
+        "category_384": 2,
+        "category_360": 1,
+        "category_138": 1,
+        "category_361": 1,
+        "category_19": 1,
+        "category_308": 1,
+        "category_303": 1,
+        "category_316": 1,
+        "category_62": 1,
+        "category_322": 1,
+        "category_749": 1
+    },
+    "rudbeckiae": {
+        "category_309": 43,
+        "category_599": 2,
+        "category_954": 1,
+        "category_78": 1,
+        "category_988": 1,
+        "category_83": 1,
+        "category_93": 1
+    },
+    "bicolor": {
+        "category_309": 40,
+        "category_308": 6,
+        "category_126": 2,
+        "category_599": 1,
+        "category_72": 1
+    },
+    "flavipes": {
+        "category_309": 46,
+        "category_125": 1,
+        "category_126": 1,
+        "category_599": 1,
+        "category_73": 1
+    },
+    "carantonica": {
+        "category_309": 47,
+        "category_308": 3
+    },
+    "perimelas": {
+        "category_309": 42,
+        "category_361": 2,
+        "category_952": 1,
+        "category_36": 1,
+        "category_28": 1,
+        "category_95": 1,
+        "category_122": 1,
+        "category_384": 1
+    },
+    "ventralis": {
+        "category_309": 36,
+        "category_308": 8,
+        "category_317": 2,
+        "category_73": 1,
+        "category_310": 1,
+        "category_126": 1,
+        "category_912": 1
+    },
+    "denticulata": {
+        "category_309": 49,
+        "category_73": 1
+    },
+    "haemorrhoa": {
+        "category_309": 40,
+        "category_308": 3,
+        "category_126": 2,
+        "category_599": 2,
+        "category_120": 1,
+        "category_76": 1,
+        "category_996": 1
+    },
+    "wilkella": {
+        "category_309": 36,
+        "category_73": 3,
+        "category_303": 2,
+        "category_126": 2,
+        "category_308": 2,
+        "category_310": 1,
+        "category_944": 1,
+        "category_318": 1,
+        "category_78": 1,
+        "category_599": 1
+    },
+    "vaga": {
+        "category_309": 33,
+        "category_308": 5,
+        "category_76": 3,
+        "category_73": 2,
+        "category_994": 1,
+        "category_19": 1,
+        "category_114": 1,
+        "category_79": 1,
+        "category_126": 1,
+        "category_775": 1,
+        "category_310": 1
+    },
+    "clarkella": {
+        "category_309": 39,
+        "category_308": 2,
+        "category_389": 1,
+        "category_599": 1,
+        "category_110": 1,
+        "category_995": 1,
+        "category_73": 1,
+        "category_120": 1,
+        "category_114": 1,
+        "category_322": 1,
+        "category_126": 1
+    },
+    "nigroaenea": {
+        "category_309": 49,
+        "category_308": 1
+    },
+    "barbilabris": {
+        "category_309": 35,
+        "category_308": 6,
+        "category_310": 2,
+        "category_76": 1,
+        "category_316": 1,
+        "category_126": 1,
+        "category_73": 1,
+        "category_312": 1,
+        "category_314": 1,
+        "category_599": 1
+    },
+    "hattorfiana": {
+        "category_309": 47,
+        "category_303": 1,
+        "category_476": 1,
+        "category_601": 1
+    },
+    "aliciae": {
+        "category_309": 43,
+        "category_308": 3,
+        "category_76": 1,
+        "category_73": 1,
+        "category_70": 1,
+        "category_126": 1
+    },
+    "nitida": {
+        "category_309": 41,
+        "category_308": 5,
+        "category_994": 1,
+        "category_384": 1,
+        "category_776": 1,
+        "category_78": 1
+    },
+    "limbata": {
+        "category_309": 37,
+        "category_314": 2,
+        "category_323": 1,
+        "category_310": 1,
+        "category_319": 1
+    },
+    "lineolata": {
+        "category_309": 36,
+        "category_986": 1,
+        "category_126": 1
+    },
+    "banksi": {
+        "category_309": 30,
+        "category_303": 3,
+        "category_73": 2,
+        "category_308": 1
+    },
+    "barbareae": {
+        "category_309": 28,
+        "category_126": 3,
+        "category_76": 1,
+        "category_310": 1,
+        "category_384": 1,
+        "category_308": 1,
+        "category_303": 1
+    },
+    "florivaga": {
+        "category_309": 35
+    },
+    "convallaria": {
+        "category_309": 11,
+        "category_302": 8,
+        "category_308": 5,
+        "category_994": 1,
+        "category_998": 1,
+        "category_996": 1,
+        "category_991": 1,
+        "category_616": 1,
+        "category_41": 1,
+        "category_310": 1,
+        "category_60": 1,
+        "category_316": 1
+    },
+    "mediovittata": {
+        "category_309": 27,
+        "category_77": 1,
+        "category_73": 1,
+        "category_410": 1
+    },
+    "angustitarsata": {
+        "category_309": 14,
+        "category_73": 5,
+        "category_310": 3,
+        "category_314": 2,
+        "category_126": 1,
+        "category_78": 1,
+        "category_410": 1
+    },
+    "perplexa": {
+        "category_309": 7,
+        "category_78": 4,
+        "category_310": 2,
+        "category_73": 2,
+        "category_308": 2,
+        "category_314": 2,
+        "category_316": 1,
+        "category_692": 1,
+        "category_312": 1,
+        "category_993": 1
+    },
+    "orbitalis": {
+        "category_309": 16,
+        "category_308": 2,
+        "category_30": 1,
+        "category_361": 1,
+        "category_306": 1,
+        "category_616": 1
+    },
+    "hesperia": {
+        "category_309": 12,
+        "category_126": 3,
+        "category_308": 1,
+        "category_113": 1,
+        "category_307": 1,
+        "category_901": 1
+    },
+    "vulpecula": {
+        "category_309": 10,
+        "category_76": 3,
+        "category_328": 2,
+        "category_397": 1
+    },
+    "villipes": {
+        "category_309": 8,
+        "category_76": 3,
+        "category_334": 2,
+        "category_78": 1
+    },
+    "aerinifrons": {
+        "category_309": 12,
+        "category_308": 1,
+        "category_304": 1
+    },
+    "rufula": {
+        "category_309": 9,
+        "category_77": 1,
+        "category_36": 1,
+        "category_76": 1
+    },
+    "crawfordi": {
+        "category_309": 5,
+        "category_126": 1,
+        "category_328": 1,
+        "category_317": 1,
+        "category_110": 1,
+        "category_855": 1,
+        "category_329": 1
+    },
+    "discors": {
+        "category_309": 10
+    },
+    "plana": {
+        "category_309": 6,
+        "category_73": 1,
+        "category_324": 1,
+        "category_69": 1
+    },
+    "leucophaea": {
+        "category_309": 4,
+        "category_308": 2,
+        "category_75": 1,
+        "category_985": 1
+    },
+    "chengtehensis": {
+        "category_309": 8
+    },
+    "melanochroa": {
+        "category_73": 2,
+        "category_309": 2,
+        "category_691": 1,
+        "category_769": 1,
+        "category_78": 1
+    },
+    "costillensis": {
+        "category_309": 5,
+        "category_73": 1
+    },
+    "irana": {
+        "category_309": 4,
+        "category_76": 2
+    },
+    "fulvata": {
+        "category_309": 5,
+        "category_73": 1
+    },
+    "mendica": {
+        "category_309": 3,
+        "category_73": 1,
+        "category_76": 1,
+        "category_319": 1
+    },
+    "afrensis": {
+        "category_309": 2,
+        "category_316": 1,
+        "category_126": 1,
+        "category_303": 1
+    },
+    "fortipunctata": {
+        "category_309": 4
+    },
+    "vicinoides": {
+        "category_308": 2,
+        "category_73": 1,
+        "category_309": 1
+    }
+}

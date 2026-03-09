@@ -1,0 +1,49 @@
+data:
+  train_csv: "data/train.csv"
+  test_csv: "data/test.csv"
+  root_dir: "data"
+  test_dir: "data/test"
+  num_classes: 50
+  val_split: 0.15
+  image_size_train: 160 
+  image_size_test: 224
+  augment: true
+  use_weighted_sampler: true
+
+training:
+  epochs: 30
+  batch_size: 32
+  workers: 4
+  seed: 42
+
+optimizer:
+  name: "adamw"   # adamw | adam | sgd
+  lr_backbone: 1.0e-4
+  lr_head: 1.0e-3
+  weight_decay: 1.0e-4
+  momentum: 0.9   # only used with sgd
+
+scheduler:
+  name: "cosine"  # cosine | step | none
+  T_max: null     # null → defaults to training.epochs
+  eta_min: 1.0e-6
+  step_size: 10   # only used with step
+  gamma: 0.1      # only used with step
+  warmup_epochs: 0          # linear LR warmup (0 = disabled)
+  warmup_start_factor: 0.1  # initial LR = lr * start_factor
+
+loss:
+  name: "focal"  # cross_entropy | focal
+  use_class_weights: true
+  label_smoothing: 0.0   # only used with cross_entropy
+  focal_gamma: 2.0       # only used with focal
+
+augmentation:
+  mixup_alpha: 0.0    # 0.0 = disabled
+  cutmix_alpha: 0.0   # 0.0 = disabled
+
+output:
+  save_dir: "output"
+  save_best: true
+  checkpoint_every: 5   # save a checkpoint every N epochs (0 = disabled)
+  submission_path: "output/submission.csv"
